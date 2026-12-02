@@ -1,0 +1,14 @@
+# Normalize all text files to LF in the repo and on checkout (cross-platform).
+* text=auto eol=lf
+
+# Fixtures must be preserved byte-for-byte: line endings (including CRLF) are
+# part of what the tests exercise, so never let git convert them.
+tests/fixtures/** -text
+
+# Binary assets
+*.png binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.mp4 binary

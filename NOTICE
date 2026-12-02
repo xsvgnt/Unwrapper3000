@@ -1,0 +1,40 @@
+PL/SQL Unwrapper (plsql-unwrap)
+Copyright 2026 The plsql-unwrap authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+================================================================================
+Unwrap algorithm and substitution table
+================================================================================
+
+The Oracle 10g+ wrap format (256-byte substitution table, 20-byte SHA-1 prefix,
+and zlib compression) was reverse-engineered and first published by:
+
+    Niels Teusink, "Unwrapping Oracle PL/SQL with unwrap.py" (2010)
+    http://blog.teusink.net/2010/04/unwrapping-oracle-plsql-with-unwrappy.html
+
+Teusink released that work, including the 256-byte character substitution table,
+into the PUBLIC DOMAIN. The substitution table in
+src/core/substitution-table.ts is copied verbatim from that public-domain source
+(mirror: https://github.com/DarkAngelStrike/UnwrapperPLSQL). No warranty is
+implied by its inclusion.
+
+Prior art: the Trivadis "PL/SQL Unwrapper for SQL Developer" by Philipp
+Salvisberg (https://github.com/Trivadis/plsql-unwrapper-sqldev) is a well-known
+implementation of the same format and itself credits Teusink for the table. That
+project is licensed CC-BY-NC-ND 3.0 and NO code from it is used here; it is cited
+only as prior art.
+
+================================================================================
+Third-party runtime dependencies
+================================================================================
+
+fflate (https://github.com/101arrowz/fflate) - MIT License.
+    Used for zlib inflate (unzlibSync) and ZIP creation (zipSync).
+
+CodeMirror 6 (https://github.com/codemirror) - MIT License.
+    Packages: @codemirror/state, @codemirror/view, @codemirror/language,
+    @codemirror/commands, @codemirror/lang-sql, @lezer/highlight.
+    Used for the read-only, virtualized source viewer with PL/SQL highlighting.
+
+See README.md for the full dependency list and the reason for each.

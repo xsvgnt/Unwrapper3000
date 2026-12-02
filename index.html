@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PL/SQL Unwrapper</title>
+    <meta
+      name="description"
+      content="Unwrap Oracle PL/SQL in your browser. Your code never leaves this device. Works offline."
+    />
+    <!--
+      A strict Content-Security-Policy <meta> tag is injected at build time
+      (see vite.config.ts). It is intentionally omitted here so the Vite dev
+      server (which needs inline scripts and a websocket for HMR) keeps working.
+    -->
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
