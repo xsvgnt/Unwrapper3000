@@ -5,7 +5,7 @@ import { defineConfig, devices } from '@playwright/test';
  * the service worker, offline behaviour and strict CSP only exist in the build
  * (the dev server relaxes all three). The base path must match vite.config.ts.
  */
-const BASE_PATH = '/plsql-unwrap/';
+const BASE_PATH = '/Unwrapper3000/';
 const PORT = 4173;
 
 export default defineConfig({

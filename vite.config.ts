@@ -50,13 +50,13 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
  *
  * Placeholder is '/plsql-unwrap/'. Change this one constant to re-point the build.
  */
-const BASE_PATH = '/plsql-unwrap/';
+const BASE_PATH = '/Unwrapper3000/';
 
 /**
  * Public repository URL, used only for the footer's "How to verify" link.
  * Change this to your repo. It is a plain link (no data is sent).
  */
-const REPO_URL = 'https://github.com/your-org/plsql-unwrap';
+const REPO_URL = 'https://github.com/xsvgnt/Unwrapper3000';
 
 export default defineConfig({
   base: BASE_PATH,
