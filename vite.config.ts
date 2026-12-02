@@ -52,10 +52,17 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
  */
 const BASE_PATH = '/plsql-unwrap/';
 
+/**
+ * Public repository URL, used only for the footer's "How to verify" link.
+ * Change this to your repo. It is a plain link (no data is sent).
+ */
+const REPO_URL = 'https://github.com/your-org/plsql-unwrap';
+
 export default defineConfig({
   base: BASE_PATH,
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    __REPO_URL__: JSON.stringify(REPO_URL),
   },
   plugins: [
     cspPlugin(),

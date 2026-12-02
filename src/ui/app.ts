@@ -248,7 +248,7 @@ export class App {
       el('p', { class: 'privacy' }, [
         el('strong', {}, ['Your code never leaves this device. Works offline.']),
         ' See ',
-        el('a', { href: 'https://github.com/plsql-unwrap/plsql-unwrap#how-to-verify-it-works-locally', rel: 'noopener' }, ['How to verify']),
+        el('a', { href: `${__REPO_URL__}#how-to-verify-it-works-locally`, rel: 'noopener', target: '_blank' }, ['How to verify']),
         '.',
       ]),
       el('p', { class: 'legal' }, [
