@@ -174,10 +174,10 @@ export class App {
   }
 
   private buildFilesPanel(): HTMLElement {
-    this.fileInput = el('input', { type: 'file', multiple: 'multiple', class: 'visually-hidden' }) as HTMLInputElement;
+    this.fileInput = el('input', { type: 'file', id: 'file-input', multiple: 'multiple', class: 'visually-hidden' }) as HTMLInputElement;
     this.fileInput.addEventListener('change', () => void this.onFileInput(this.fileInput));
 
-    this.folderInput = el('input', { type: 'file', multiple: 'multiple', class: 'visually-hidden' }) as HTMLInputElement;
+    this.folderInput = el('input', { type: 'file', id: 'folder-input', multiple: 'multiple', class: 'visually-hidden' }) as HTMLInputElement;
     this.folderInput.setAttribute('webkitdirectory', '');
     this.folderInput.addEventListener('change', () => void this.onFileInput(this.folderInput));
 

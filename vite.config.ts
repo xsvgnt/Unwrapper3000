@@ -1,6 +1,42 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { readFileSync } from 'node:fs';
+
+/**
+ * Strict Content-Security-Policy. GitHub Pages cannot set response headers, so
+ * it is injected as a <meta http-equiv> tag at build time only (the dev server
+ * needs inline scripts + a websocket for HMR, which this policy forbids).
+ * No 'unsafe-inline' or 'unsafe-eval'. connect-src 'none' => the page makes no
+ * network requests at runtime.
+ */
+const CSP = [
+  "default-src 'self'",
+  "connect-src 'none'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self' data:",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ');
+
+function cspPlugin(): Plugin {
+  return {
+    name: 'inject-csp-meta',
+    apply: 'build',
+    transformIndexHtml() {
+      return [
+        {
+          tag: 'meta',
+          attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP },
+          injectTo: 'head-prepend',
+        },
+      ];
+    },
+  };
+}
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
   version: string;
@@ -22,6 +58,7 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
   plugins: [
+    cspPlugin(),
     VitePWA({
       registerType: 'prompt',
       // We register the SW ourselves via `virtual:pwa-register` (src/ui/pwa.ts),

@@ -27,4 +27,12 @@ export default tseslint.config(
       globals: { ...globals.node },
     },
   },
+  {
+    // E2E specs run in Node but their page.evaluate/addInitScript callbacks use
+    // browser globals.
+    files: ['tests/e2e/**/*.ts'],
+    languageOptions: {
+      globals: { ...globals.node, ...globals.browser },
+    },
+  },
 );

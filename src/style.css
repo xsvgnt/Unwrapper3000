@@ -372,30 +372,12 @@ body {
   border: 1px solid var(--border);
   border-radius: 8px;
   overflow: hidden;
+  display: block;
 }
-
-/* CodeMirror theming via variables (works in light and dark). */
-.cm-editor {
-  background: var(--editor-bg);
-  color: var(--text);
-  max-height: 65vh;
-  font-size: 0.86rem;
-}
-.cm-editor .cm-scroller {
-  font-family: var(--mono);
-}
-.cm-editor .cm-gutters {
-  background: var(--gutter-bg);
-  color: var(--gutter-fg);
-  border-right: 1px solid var(--border);
-}
-.cm-editor .cm-activeLineGutter {
-  background: var(--gutter-bg);
-}
-.cm-editor.cm-focused {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-}
+/* The editor itself lives in a shadow root; its theme is set via
+   EditorView.theme (see src/ui/editor.ts) so CodeMirror injects styles through
+   adoptedStyleSheets and never an inline <style> the CSP would block. CSS
+   custom properties still inherit through the shadow boundary. */
 
 .app-footer {
   border-top: 1px solid var(--border);

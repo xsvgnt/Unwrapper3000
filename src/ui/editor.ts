@@ -6,8 +6,8 @@ import { tags as t } from '@lezer/highlight';
 
 /**
  * Highlight colours are expressed as CSS custom properties so a single set of
- * variables in style.css drives both light and dark themes (via
- * prefers-color-scheme) without shipping a second JS theme.
+ * variables in style.css drives both light and dark themes. Custom properties
+ * inherit through the shadow boundary, so they still resolve inside the editor.
  */
 const highlightStyle = HighlightStyle.define([
   { tag: t.keyword, color: 'var(--cm-keyword)' },
@@ -19,6 +19,31 @@ const highlightStyle = HighlightStyle.define([
   { tag: [t.function(t.variableName), t.function(t.propertyName)], color: 'var(--cm-function)' },
 ]);
 
+/**
+ * The editor's own theme (background, gutters, font). Defined here rather than
+ * in the global stylesheet because the editor lives in a shadow root (so that
+ * CodeMirror injects its styles via adoptedStyleSheets and never an inline
+ * <style>, which the strict CSP would block).
+ */
+const editorTheme = EditorView.theme({
+  '&': {
+    backgroundColor: 'var(--editor-bg)',
+    color: 'var(--text)',
+    maxHeight: '65vh',
+    fontSize: '0.86rem',
+  },
+  '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '1.5' },
+  '.cm-gutters': {
+    backgroundColor: 'var(--gutter-bg)',
+    color: 'var(--gutter-fg)',
+    border: 'none',
+    borderRight: '1px solid var(--border)',
+  },
+  '.cm-activeLineGutter': { backgroundColor: 'var(--gutter-bg)' },
+  '.cm-content': { caretColor: 'var(--text)' },
+  '&.cm-focused': { outline: '2px solid var(--focus)', outlineOffset: '-2px' },
+});
+
 export interface OutputEditor {
   readonly view: EditorView;
   setContent(text: string): void;
@@ -27,13 +52,17 @@ export interface OutputEditor {
 }
 
 /** Creates a read-only, virtualized CodeMirror 6 viewer with PL/SQL highlighting. */
-export function createOutputEditor(parent: HTMLElement): OutputEditor {
+export function createOutputEditor(host: HTMLElement): OutputEditor {
+  // Shadow root => style-mod uses adoptedStyleSheets (CSP-safe), not <style>.
+  const shadow = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
+
   const state = EditorState.create({
     doc: '',
     extensions: [
       lineNumbers(),
       highlightSpecialChars(),
       syntaxHighlighting(highlightStyle),
+      editorTheme,
       sql({ dialect: PLSQL }),
       EditorState.readOnly.of(true),
       EditorView.editable.of(false),
@@ -41,7 +70,7 @@ export function createOutputEditor(parent: HTMLElement): OutputEditor {
     ],
   });
 
-  const view = new EditorView({ state, parent });
+  const view = new EditorView({ state, parent: shadow });
 
   return {
     view,
