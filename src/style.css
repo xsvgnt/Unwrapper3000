@@ -102,6 +102,99 @@ body {
   color: var(--text-muted);
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.tablist {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--border);
+}
+.tab {
+  appearance: none;
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom: none;
+  color: var(--text-muted);
+  padding: 0.5rem 1rem;
+  font-size: 0.95rem;
+  cursor: pointer;
+  border-radius: 8px 8px 0 0;
+}
+.tab:hover {
+  color: var(--text);
+}
+.tab-active {
+  color: var(--text);
+  font-weight: 600;
+  border-color: var(--border);
+  background: var(--surface);
+  margin-bottom: -1px;
+}
+
+.panel {
+  padding-top: 0.25rem;
+}
+
+.dropzone {
+  border: 2px dashed var(--border);
+  border-radius: 10px;
+  padding: 2rem 1rem;
+  text-align: center;
+  background: var(--surface);
+}
+.dropzone.dragover {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+.dropzone-hint {
+  margin: 0 0 0.75rem;
+  color: var(--text-muted);
+}
+.controls-center {
+  justify-content: center;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.progress-bar {
+  flex: 1 1 auto;
+  height: 0.5rem;
+}
+.progress-text {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.encoding-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.results-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.toolbar-summary {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
 .field-label,
 .encoding-label {
   display: block;
