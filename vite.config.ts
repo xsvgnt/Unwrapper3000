@@ -1,4 +1,9 @@
 import { defineConfig } from 'vite';
+import { readFileSync } from 'node:fs';
+
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
+  version: string;
+};
 
 /**
  * Base public path for deployment.
@@ -12,6 +17,9 @@ const BASE_PATH = '/plsql-unwrap/';
 
 export default defineConfig({
   base: BASE_PATH,
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+  },
   build: {
     target: 'es2022',
     // Avoid Vite's inline module-preload polyfill <script> so the strict CSP

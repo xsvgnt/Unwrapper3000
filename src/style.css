@@ -1,5 +1,68 @@
 :root {
   color-scheme: light dark;
+
+  --bg: #f7f7f8;
+  --surface: #ffffff;
+  --surface-2: #f0f1f3;
+  --border: #d4d7dd;
+  --text: #1c1e21;
+  --text-muted: #5a6069;
+  --accent: #1c5fd6;
+  --accent-text: #ffffff;
+  --focus: #1c5fd6;
+
+  --ok-bg: #dff3e4;
+  --ok-fg: #15692f;
+  --partial-bg: #fcefcf;
+  --partial-fg: #875600;
+  --error-bg: #fbdcdc;
+  --error-fg: #9c1c1c;
+
+  --mono: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, monospace;
+
+  /* CodeMirror syntax colours (light) */
+  --editor-bg: #ffffff;
+  --gutter-bg: #f4f5f7;
+  --gutter-fg: #9aa0a8;
+  --cm-keyword: #0b57b5;
+  --cm-string: #156e2b;
+  --cm-comment: #6b7280;
+  --cm-number: #9a4b00;
+  --cm-operator: #4b5563;
+  --cm-type: #8019a6;
+  --cm-function: #944000;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171a;
+    --surface: #1d2024;
+    --surface-2: #24282d;
+    --border: #363b42;
+    --text: #e6e8eb;
+    --text-muted: #9aa1aa;
+    --accent: #4b8bf4;
+    --accent-text: #0a0c0f;
+    --focus: #6ea8fe;
+
+    --ok-bg: #16351f;
+    --ok-fg: #7fe09a;
+    --partial-bg: #3a2f10;
+    --partial-fg: #f0c96b;
+    --error-bg: #3c1b1b;
+    --error-fg: #f4a1a1;
+
+    --editor-bg: #1b1e22;
+    --gutter-bg: #202327;
+    --gutter-fg: #5b626b;
+    --cm-keyword: #6ea8fe;
+    --cm-string: #86d99a;
+    --cm-comment: #8a919b;
+    --cm-number: #e3a06b;
+    --cm-operator: #aab2bd;
+    --cm-type: #d79bf0;
+    --cm-function: #e3b36b;
+  }
 }
 
 * {
@@ -8,5 +71,254 @@
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+#app {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* Visible, consistent keyboard focus everywhere. */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+.tagline {
+  margin: 0.25rem 0 0;
+  color: var(--text-muted);
+}
+
+.field-label,
+.encoding-label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+.encoding-label {
+  margin: 0 0.4rem 0 0;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.paste-input {
+  width: 100%;
+  min-height: 9rem;
+  resize: vertical;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.9rem;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  flex-wrap: wrap;
+}
+.spacer {
+  flex: 1 1 auto;
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.btn:hover {
+  background: var(--surface-2);
+}
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: transparent;
+  font-weight: 600;
+}
+.btn-primary:hover {
+  filter: brightness(1.05);
+}
+
+.encoding-select {
+  padding: 0.45rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.notices:empty {
+  display: none;
+}
+.notice {
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  margin-bottom: 0.5rem;
+  border: 1px solid transparent;
+}
+.notice-error {
+  background: var(--error-bg);
+  color: var(--error-fg);
+}
+.notice-warn {
+  background: var(--partial-bg);
+  color: var(--partial-fg);
+}
+
+.results-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.result-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.result-item[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.result-name {
+  font-weight: 600;
+  word-break: break-all;
+}
+.result-units {
+  margin-left: auto;
+  color: var(--text-muted);
+}
+
+.badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.badge-ok {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+}
+.badge-partial,
+.badge-warn {
+  background: var(--partial-bg);
+  color: var(--partial-fg);
+}
+.badge-error {
+  background: var(--error-bg);
+  color: var(--error-fg);
+}
+
+.detail-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.5rem;
+  flex-wrap: wrap;
+}
+.detail-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  color: var(--text-muted);
+}
+.detail-name {
+  font-weight: 600;
+  color: var(--text);
+  word-break: break-all;
+}
+.btn-copy {
+  margin-left: auto;
+}
+
+.empty-state {
+  color: var(--text-muted);
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.editor-host {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* CodeMirror theming via variables (works in light and dark). */
+.cm-editor {
+  background: var(--editor-bg);
+  color: var(--text);
+  max-height: 65vh;
+  font-size: 0.86rem;
+}
+.cm-editor .cm-scroller {
+  font-family: var(--mono);
+}
+.cm-editor .cm-gutters {
+  background: var(--gutter-bg);
+  color: var(--gutter-fg);
+  border-right: 1px solid var(--border);
+}
+.cm-editor .cm-activeLineGutter {
+  background: var(--gutter-bg);
+}
+.cm-editor.cm-focused {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.app-footer {
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+.app-footer p {
+  margin: 0.35rem 0;
+}
+.app-footer a {
+  color: var(--accent);
+}
+.app-footer .privacy strong {
+  color: var(--text);
+}
+.version {
+  opacity: 0.8;
 }
