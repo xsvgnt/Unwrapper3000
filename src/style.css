@@ -415,3 +415,38 @@ body {
 .version {
   opacity: 0.8;
 }
+
+/* PWA chrome: offline indicator, update banner, toast */
+.offline-indicator {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  text-align: center;
+  padding: 0.35rem;
+  font-size: 0.85rem;
+  background: var(--partial-bg);
+  color: var(--partial-fg);
+  z-index: 20;
+}
+
+.update-banner,
+.toast {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 1rem;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+.toast {
+  color: var(--text-muted);
+}

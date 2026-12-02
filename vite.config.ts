@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 import { readFileSync } from 'node:fs';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
@@ -20,6 +21,45 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
+  plugins: [
+    VitePWA({
+      registerType: 'prompt',
+      // We register the SW ourselves via `virtual:pwa-register` (src/ui/pwa.ts),
+      // so no inline registration script is injected (keeps the CSP strict).
+      injectRegister: null,
+      includeAssets: ['icon.svg', 'icon-maskable.svg', 'favicon-32.png', 'apple-touch-icon.png'],
+      manifest: {
+        id: BASE_PATH,
+        name: 'PL/SQL Unwrapper',
+        short_name: 'Unwrapper',
+        description: 'Unwrap Oracle PL/SQL in your browser. Your code never leaves this device.',
+        theme_color: '#1c5fd6',
+        background_color: '#15171a',
+        display: 'standalone',
+        start_url: BASE_PATH,
+        scope: BASE_PATH,
+        lang: 'en',
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+          {
+            src: 'icon-512-maskable.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
+      },
+      workbox: {
+        // Precache every build asset so the app works fully offline.
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webmanifest}'],
+        navigateFallback: `${BASE_PATH}index.html`,
+        cleanupOutdatedCaches: true,
+      },
+      // No service worker in dev (the dev server relaxes CSP and has no build assets).
+      devOptions: { enabled: false },
+    }),
+  ],
   build: {
     target: 'es2022',
     // Avoid Vite's inline module-preload polyfill <script> so the strict CSP
