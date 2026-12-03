@@ -58,20 +58,29 @@ describe('unwrap — synthetic round trip', () => {
     expect(u.objectType).toBe('PACKAGE BODY');
     expect(u.name).toBe('FOO');
     expect(u.source).toBe(`CREATE OR REPLACE ${body}\n/\n`);
-    expect(u.hashStatus).toBe('valid');
-    expect(u.hashCoverage).toBe('substituted');
+    // Integrity comes from inflate succeeding; the 20-byte prefix is surfaced
+    // only as a diagnostic hex string and is not used to validate output.
+    expect(u.prefixHex).toMatch(/^[0-9a-f]{40}$/);
     expect(u.encodingUsed).toBe('utf-8');
   });
 
-  it('detects the hash over the raw (unsubstituted) payload too', async () => {
-    const wrapped = await makeWrapped(utf8('FUNCTION f RETURN NUMBER IS BEGIN RETURN 1; END;'), {
-      objectType: 'FUNCTION',
-      name: 'F',
-      coverage: 'unsubstituted',
-    });
-    const res = await unwrap(wrapped);
-    expect(res.units[0]!.hashStatus).toBe('valid');
-    expect(res.units[0]!.hashCoverage).toBe('unsubstituted');
+  it('ignores comment lines between the header and the payload', async () => {
+    const body = 'PROCEDURE p IS BEGIN NULL; END;';
+    const wrapped = await makeWrapped(utf8(body), { objectType: 'PROCEDURE', name: 'P' });
+    // Inject SQL comment lines right after the `wrapped` keyword, before a000000.
+    const commented = wrapped.replace(
+      /wrapped\n/i,
+      'wrapped\n-- this is a comment\n/* and a block comment */\n',
+    );
+
+    const plainRes = await unwrap(wrapped);
+    const commentedRes = await unwrap(commented);
+
+    expect(commentedRes.errors).toEqual([]);
+    expect(commentedRes.units.map((u) => u.source)).toEqual(plainRes.units.map((u) => u.source));
+    // The comments must not be mistaken for dropped non-wrapped content.
+    expect(commentedRes.droppedNonWrapped).toBe(false);
+    expect(commentedRes.warnings).toEqual([]);
   });
 
   it('unwraps multiple units in original order', async () => {

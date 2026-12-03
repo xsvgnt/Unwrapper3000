@@ -10,7 +10,7 @@
 // these values from memory.
 
 /**
- * Maps each payload byte (after the 20-byte SHA-1 prefix) to its de-substituted
+ * Maps each payload byte (after the 20-byte header prefix) to its de-substituted
  * value. The result is a raw zlib stream. This is Oracle's own fixed byte
  * permutation and is identical across every known implementation.
  */

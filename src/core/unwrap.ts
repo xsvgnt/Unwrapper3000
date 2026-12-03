@@ -3,8 +3,6 @@ import { SUBSTITUTION_TABLE } from './substitution-table.ts';
 import type {
   Encoding,
   EncodingOption,
-  HashCoverage,
-  HashStatus,
   UnwrappedUnit,
   UnwrapError,
   UnwrapOptions,
@@ -14,8 +12,6 @@ import type {
 export type {
   Encoding,
   EncodingOption,
-  HashCoverage,
-  HashStatus,
   UnwrappedUnit,
   UnwrapError,
   UnwrapOptions,
@@ -190,43 +186,13 @@ export function applySubstitution(payload: Uint8Array): Uint8Array {
 }
 
 // ---------------------------------------------------------------------------
-// Hashing (integrity check)
+// Header prefix (diagnostics only — see UnwrappedUnit.prefixHex)
 // ---------------------------------------------------------------------------
 
-async function sha1(bytes: Uint8Array): Promise<Uint8Array> {
-  // Copy into a standalone ArrayBuffer so subarray views hash correctly.
-  const copy = bytes.slice();
-  const digest = await crypto.subtle.digest('SHA-1', copy);
-  return new Uint8Array(digest);
-}
-
-function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
-  return true;
-}
-
-/**
- * Determines which byte sequence the stored 20-byte SHA-1 prefix covers.
- * The exact variant is not documented; this checks every plausible candidate
- * (the de-substituted zlib stream, the raw pre-substitution payload, and the
- * inflated source) so the check is correct whichever Oracle used.
- */
-async function checkHash(
-  storedHash: Uint8Array,
-  substituted: Uint8Array,
-  rawPayload: Uint8Array,
-  inflated: Uint8Array,
-): Promise<HashCoverage> {
-  const [hSub, hRaw, hInf] = await Promise.all([
-    sha1(substituted),
-    sha1(rawPayload),
-    sha1(inflated),
-  ]);
-  if (bytesEqual(storedHash, hSub)) return 'substituted';
-  if (bytesEqual(storedHash, hRaw)) return 'unsubstituted';
-  if (bytesEqual(storedHash, hInf)) return 'inflated';
-  return null;
+function toHex(bytes: Uint8Array): string {
+  let s = '';
+  for (let i = 0; i < bytes.length; i++) s += bytes[i]!.toString(16).padStart(2, '0');
+  return s;
 }
 
 // ---------------------------------------------------------------------------
@@ -278,11 +244,7 @@ type UnitResult =
   | { ok: true; unit: Omit<UnwrappedUnit, 'index'>; warning?: string }
   | { ok: false; error: Omit<UnwrapError, 'unitIndex'> };
 
-async function unwrapLob(
-  header: DetectedHeader,
-  base64: string,
-  option: EncodingOption,
-): Promise<UnitResult> {
+function unwrapLob(header: DetectedHeader, base64: string, option: EncodingOption): UnitResult {
   const decoded = decodeBase64(base64);
   if (decoded.length < 21) {
     return {
@@ -295,7 +257,9 @@ async function unwrapLob(
     };
   }
 
-  const storedHash = decoded.subarray(0, 20);
+  // The leading 20 bytes are an undocumented, unverified prefix (see
+  // UnwrappedUnit.prefixHex). Integrity comes from inflate succeeding below.
+  const prefixHex = toHex(decoded.subarray(0, 20));
   const rawPayload = decoded.subarray(20);
   const substituted = applySubstitution(rawPayload);
 
@@ -314,9 +278,6 @@ async function unwrapLob(
     };
   }
 
-  const coverage = await checkHash(storedHash, substituted, rawPayload, inflated);
-  const hashStatus: HashStatus = coverage ? 'valid' : 'mismatch';
-
   const { text, encodingUsed, warning } = decodeText(inflated, option);
   const body = text.replace(/\s+$/, '');
   const source = `CREATE OR REPLACE ${body}\n/\n`;
@@ -325,8 +286,7 @@ async function unwrapLob(
     objectType: header.objectType,
     name: header.name,
     source,
-    hashStatus,
-    hashCoverage: coverage,
+    prefixHex,
     encodingUsed,
   };
   return warning ? { ok: true, unit, warning } : { ok: true, unit };
@@ -386,7 +346,7 @@ export async function unwrap(input: string, options: UnwrapOptions = {}): Promis
       droppedNonWrapped = true;
     }
 
-    const res = await unwrapLob(header, lob.lob.base64, encoding);
+    const res = unwrapLob(header, lob.lob.base64, encoding);
     if (!res.ok) {
       errors.push({ ...res.error, unitIndex: i });
       continue;
@@ -395,12 +355,6 @@ export async function unwrap(input: string, options: UnwrapOptions = {}): Promis
     const unit: UnwrappedUnit = { index: units.length, ...res.unit };
     units.push(unit);
     if (res.warning) warnings.push(`${unit.objectType} ${unit.name}: ${res.warning}`);
-    if (unit.hashStatus === 'mismatch') {
-      warnings.push(
-        `${unit.objectType} ${unit.name}: SHA-1 integrity check did not match. ` +
-          'The output is shown but may be incorrect.',
-      );
-    }
   }
 
   if (droppedNonWrapped) {

@@ -25,8 +25,10 @@ Supports the Oracle **10g and later** wrap format (10g, 11g, 12c, 18c, 19c, 21c,
 - **Batch mode**: a results list (status, unit count, warnings) per file, a
   per-file download, and **Download all as ZIP** (keeps the original relative
   paths and names, plus a `_unwrap-report.txt`).
-- **Integrity check**: the embedded SHA-1 hash of each unit is verified; a
-  mismatch shows a warning but still displays the output.
+- **Integrity**: a unit is only produced if its payload decompresses and
+  decodes cleanly — a corrupt payload cannot inflate and is reported as an
+  error. (Each unit also carries the raw 20-byte header prefix as a hex
+  diagnostic; see the note under "How the unwrap works".)
 - **Character sets**: text is decoded as UTF-8, falling back to windows-1252
   with a warning; a manual override (UTF-8 / windows-1252 / ISO-8859-15)
   re-decodes the current results.
@@ -165,10 +167,21 @@ There are **no** analytics, telemetry, network, or font dependencies.
 
 For each wrapped unit: locate the `CREATE … wrapped` header, the `a000000`
 marker, the hex-length line and the Base64 payload → Base64-decode (ignoring line
-breaks) → the first 20 bytes are a SHA-1 hash; map every following byte through a
-256-byte substitution table → zlib-inflate → decode the text, strip trailing
-NULs, and rebuild `CREATE OR REPLACE <source> /`. The SHA-1 is verified for
-integrity.
+breaks) → strip the first 20 bytes (a header prefix); map every following byte
+through a 256-byte substitution table → zlib-inflate → decode the text, strip
+trailing NULs, and rebuild `CREATE OR REPLACE <source> /`.
+
+**About the 20-byte prefix.** It is widely described as a SHA-1 hash, and it is
+SHA-1-sized, but tested against real Oracle `wrapped` output it is **not** a
+SHA-1 of the payload, the zlib stream, or the inflated source (nor any simple
+variant). Its exact construction is undocumented, so this tool does not treat it
+as a verifiable checksum: it is kept per unit as a hex diagnostic (`prefixHex`)
+but never used to accept or reject output. The reliable integrity signal is that
+the zlib stream inflates and the bytes decode — corruption breaks both.
+
+Note that Oracle discards comments and upper-cases unquoted identifiers when it
+wraps, so the recovered source is Oracle's normalized form, not necessarily the
+original source text. This is inherent to wrapping and affects every unwrapper.
 
 ## Credits
 

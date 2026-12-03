@@ -427,11 +427,6 @@ export class App {
       el('span', { class: 'detail-name' }, [r.name]),
       el('span', {}, [unitWord]),
     );
-    const mismatched = r.result.units.filter((u) => u.hashStatus === 'mismatch').length;
-    if (mismatched > 0) {
-      this.detailMetaEl.append(el('span', { class: 'badge badge-warn' }, [`${mismatched} hash mismatch`]));
-    }
-
     this.updateOutputVisibility();
     this.renderNotices(this.collectNotices());
     this.refreshListPressed();

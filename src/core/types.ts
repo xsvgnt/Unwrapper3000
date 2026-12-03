@@ -4,17 +4,6 @@ export type Encoding = 'utf-8' | 'windows-1252' | 'iso-8859-15';
 /** Encoding selection: a fixed encoding, or 'auto' (UTF-8 then windows-1252). */
 export type EncodingOption = Encoding | 'auto';
 
-/**
- * Result of the SHA-1 integrity check for a unit.
- * - 'valid'     the stored hash matched the recomputed hash
- * - 'mismatch'  a hash was present but did not match (output still shown)
- * - 'unchecked' the check could not run (e.g. too few bytes)
- */
-export type HashStatus = 'valid' | 'mismatch' | 'unchecked';
-
-/** Which byte sequence the stored SHA-1 hash was found to cover (diagnostics). */
-export type HashCoverage = 'substituted' | 'unsubstituted' | 'inflated' | null;
-
 export interface UnwrappedUnit {
   /** 0-based position of this unit within its input, in original order. */
   index: number;
@@ -24,10 +13,16 @@ export interface UnwrappedUnit {
   name: string;
   /** Runnable statement: "CREATE OR REPLACE " + decoded source + a trailing "/". */
   source: string;
-  /** SHA-1 integrity status for this unit. */
-  hashStatus: HashStatus;
-  /** Which bytes the stored hash matched, when it did (for diagnostics/tests). */
-  hashCoverage: HashCoverage;
+  /**
+   * The 20-byte prefix that precedes the payload, as a 40-char hex string.
+   * Oracle stores it (it is SHA-1-sized), but testing against real wrapped
+   * output shows it is NOT a SHA-1 of the payload, the zlib stream, or the
+   * inflated source. Its exact construction is undocumented and unverified, so
+   * it is surfaced for diagnostics only and is NEVER used to validate output.
+   * Integrity is instead established by successful zlib inflation + decoding:
+   * a corrupt payload cannot inflate and is reported as an error.
+   */
+  prefixHex: string;
   /** Encoding actually used to decode this unit's text. */
   encodingUsed: Encoding;
 }
@@ -51,7 +46,7 @@ export interface UnwrapError {
 export interface UnwrapResult {
   /** Successfully unwrapped units, in original order. */
   units: UnwrappedUnit[];
-  /** Non-fatal warnings (hash mismatch, encoding fallback, dropped content...). */
+  /** Non-fatal warnings (encoding fallback, dropped non-wrapped content...). */
   warnings: string[];
   /** Errors; one bad unit never aborts the others. */
   errors: UnwrapError[];

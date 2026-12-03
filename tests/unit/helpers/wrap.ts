@@ -16,11 +16,6 @@ const INVERSE = (() => {
   return inv;
 })();
 
-async function sha1(bytes: Uint8Array): Promise<Uint8Array> {
-  const digest = await crypto.subtle.digest('SHA-1', bytes.slice());
-  return new Uint8Array(digest);
-}
-
 function toBase64(bytes: Uint8Array): string {
   let bin = '';
   for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]!);
@@ -34,13 +29,9 @@ function chunk(s: string, width = 64): string {
   return lines.join('\n');
 }
 
-export type HashCoverageChoice = 'substituted' | 'unsubstituted' | 'inflated';
-
 export interface MakeWrappedOptions {
   objectType?: string;
   name?: string;
-  /** Which bytes the embedded SHA-1 should cover. Default 'substituted'. */
-  coverage?: HashCoverageChoice;
   /** Omit the a000000 marker to simulate the unsupported 9i format. */
   includeA000000?: boolean;
   /** Corrupt the Base64 so it fails to decode/inflate. */
@@ -59,7 +50,6 @@ export async function makeWrapped(
   const {
     objectType = 'PACKAGE BODY',
     name = 'FOO',
-    coverage = 'substituted',
     includeA000000 = true,
     corrupt = false,
   } = options;
@@ -68,12 +58,12 @@ export async function makeWrapped(
   const rawPayload = new Uint8Array(compressed.length);
   for (let i = 0; i < compressed.length; i++) rawPayload[i] = INVERSE[compressed[i]!]!;
 
-  const hashInput =
-    coverage === 'substituted' ? compressed : coverage === 'unsubstituted' ? rawPayload : bodyBytes;
-  const hash = await sha1(hashInput);
+  // The real 20-byte prefix is an undocumented, unverified value (it is NOT a
+  // SHA-1 of the payload). Any 20 bytes round-trip, so use a fixed filler.
+  const prefix = new Uint8Array(20).fill(0xab);
 
   const stored = new Uint8Array(20 + rawPayload.length);
-  stored.set(hash, 0);
+  stored.set(prefix, 0);
   stored.set(rawPayload, 20);
 
   let b64 = toBase64(stored);

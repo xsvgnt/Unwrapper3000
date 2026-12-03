@@ -20,7 +20,7 @@ function buildReport(results: SourceResult[]): string {
     lines.push(`  status: ${r.status}`);
     lines.push(`  units:  ${r.result.units.length}`);
     for (const u of r.result.units) {
-      lines.push(`    - ${u.objectType} ${u.name}  [hash: ${u.hashStatus}, ${u.encodingUsed}]`);
+      lines.push(`    - ${u.objectType} ${u.name}  [${u.encodingUsed}]`);
     }
     for (const w of r.result.warnings) lines.push(`  warning: ${w}`);
     for (const e of r.result.errors) lines.push(`  error:   ${e.message}`);
