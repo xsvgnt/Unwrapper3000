@@ -83,6 +83,28 @@ describe('unwrap — synthetic round trip', () => {
     expect(commentedRes.warnings).toEqual([]);
   });
 
+  it('ignores comments INSIDE the header (between CREATE, the type and the name)', async () => {
+    const body = 'PROCEDURE p IS BEGIN NULL; END;';
+    const wrapped = await makeWrapped(utf8(body), { objectType: 'PROCEDURE', name: 'P' });
+    // Break the header across several line comments and a block comment, exactly
+    // the way Oracle permits (the comments sit between the tokens of the header).
+    const commented = wrapped.replace(
+      /PROCEDURE P wrapped/i,
+      'PROCEDURE\n--\n-- info\n-- test\n/* block\n   comment */\n  P wrapped',
+    );
+
+    const plainRes = await unwrap(wrapped);
+    const commentedRes = await unwrap(commented);
+
+    expect(commentedRes.errors).toEqual([]);
+    expect(commentedRes.units).toHaveLength(1);
+    expect(commentedRes.units[0]!.objectType).toBe('PROCEDURE');
+    expect(commentedRes.units[0]!.name).toBe('P');
+    expect(commentedRes.units[0]!.source).toBe(plainRes.units[0]!.source);
+    expect(commentedRes.droppedNonWrapped).toBe(false);
+    expect(commentedRes.warnings).toEqual([]);
+  });
+
   it('unwraps multiple units in original order', async () => {
     const a = await makeWrapped(utf8('PACKAGE a IS END;'), { name: 'A', objectType: 'PACKAGE' });
     const b = await makeWrapped(utf8('PACKAGE BODY a IS END;'), { name: 'A', objectType: 'PACKAGE BODY' });

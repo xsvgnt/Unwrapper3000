@@ -301,6 +301,18 @@ function hasMeaningfulContent(text: string): boolean {
   return text.replace(/^[ \t]*\/[ \t]*$/gm, '').trim().length > 0;
 }
 
+// Removes SQL comments so they never affect parsing: "--" line comments (to end
+// of line) and slash-star block comments (possibly multi-line). Oracle allows
+// them anywhere between the tokens of the "CREATE ... wrapped" header, so they
+// must be stripped before header detection. This is safe for the payload: the
+// Base64 alphabet (A-Za-z0-9+/=) contains neither "-" nor "*", so neither a
+// line- nor a block-comment marker can occur inside the encoded data. A block
+// comment becomes a space (a token separator); a line comment is removed but its
+// newline kept, so the line structure of the a000000/length/Base64 region holds.
+function stripSqlComments(input: string): string {
+  return input.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, '');
+}
+
 /**
  * Unwraps every wrapped unit found in `input`, in original order. Pure and
  * DOM-free: safe to call from a Web Worker, Node or the main thread.
@@ -316,7 +328,12 @@ export async function unwrap(input: string, options: UnwrapOptions = {}): Promis
     return { units, warnings, errors, wrappedUnitsFound: 0, droppedNonWrapped: false };
   }
 
-  const headers = detectUnitHeaders(input);
+  // Strip SQL comments up front so they cannot break header detection or be
+  // mistaken for dropped non-wrapped content. The output is rebuilt from the
+  // decoded payload, so this never changes the recovered source text.
+  const src = stripSqlComments(input);
+
+  const headers = detectUnitHeaders(src);
   if (headers.length === 0) {
     errors.push({
       kind: 'no-wrapped-unit',
@@ -327,14 +344,14 @@ export async function unwrap(input: string, options: UnwrapOptions = {}): Promis
 
   let droppedNonWrapped = false;
   // Any non-whitespace content before the first wrapped header counts as dropped.
-  if (hasMeaningfulContent(input.slice(0, headers[0]!.matchStart))) {
+  if (hasMeaningfulContent(src.slice(0, headers[0]!.matchStart))) {
     droppedNonWrapped = true;
   }
 
   for (let i = 0; i < headers.length; i++) {
     const header = headers[i]!;
-    const regionEnd = i + 1 < headers.length ? headers[i + 1]!.matchStart : input.length;
-    const region = input.slice(header.matchEnd, regionEnd);
+    const regionEnd = i + 1 < headers.length ? headers[i + 1]!.matchStart : src.length;
+    const region = src.slice(header.matchEnd, regionEnd);
 
     const lob = extractLob(region);
     if (!lob.ok) {
