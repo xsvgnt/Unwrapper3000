@@ -168,11 +168,14 @@ There are **no** analytics, telemetry, network, or font dependencies.
 
 ## How the unwrap works
 
-For each wrapped unit: locate the `CREATE … wrapped` header, the `a000000`
+For each wrapped unit: locate the `… wrapped` header, the `a000000`
 marker, the hex-length line and the Base64 payload → Base64-decode (ignoring line
 breaks) → strip the first 20 bytes (a header prefix); map every following byte
 through a 256-byte substitution table → zlib-inflate → decode the text, strip
-trailing NULs, and rebuild `CREATE OR REPLACE <source> /`.
+trailing NULs, and rebuild a runnable statement with a trailing `/`. If the
+wrapped header began with `CREATE [OR REPLACE]`, the output is `CREATE OR
+REPLACE <source>`; if it was the bare `<type> <name> wrapped` form, the output
+keeps that bare form (no `CREATE OR REPLACE` is added).
 
 **About the 20-byte prefix.** It is widely described as a SHA-1 hash, and it is
 SHA-1-sized, but tested against real Oracle `wrapped` output it is **not** a

@@ -30,16 +30,24 @@ export type {
  *
  * The leading `CREATE [OR REPLACE]` is optional: Oracle's `wrap` utility emits
  * a bare `PACKAGE <name> wrapped` (no CREATE), while DBMS_DDL.WRAP and SQL
- * Developer produce the `CREATE OR REPLACE ...` form. Both are supported; the
- * output is always rebuilt as a runnable `CREATE OR REPLACE ...` statement.
+ * Developer produce the `CREATE OR REPLACE ...` form. Both are supported, and
+ * the rebuilt output preserves which form the input used (see `hasCreate`):
+ * a header with CREATE is rebuilt as `CREATE OR REPLACE ...`; a bare header
+ * is rebuilt bare, without prepending `CREATE OR REPLACE`.
  */
 const UNIT_HEADER =
-  /(?:\bCREATE\s+(?:OR\s+REPLACE\s+)?)?(?:(?:NON)?EDITIONABLE\s+)?\b(PACKAGE\s+BODY|TYPE\s+BODY|PACKAGE|TYPE|FUNCTION|PROCEDURE)\s+("[^"]+"|[A-Za-z0-9_$#]+)(?:\s*\.\s*("[^"]+"|[A-Za-z0-9_$#]+))?\s+WRAPPED\b/gi;
+  /(?:\b(CREATE)\s+(?:OR\s+REPLACE\s+)?)?(?:(?:NON)?EDITIONABLE\s+)?\b(PACKAGE\s+BODY|TYPE\s+BODY|PACKAGE|TYPE|FUNCTION|PROCEDURE)\s+("[^"]+"|[A-Za-z0-9_$#]+)(?:\s*\.\s*("[^"]+"|[A-Za-z0-9_$#]+))?\s+WRAPPED\b/gi;
 
 export interface DetectedHeader {
   objectType: string;
   name: string;
-  /** Index in the input where the whole `CREATE ... wrapped` match begins. */
+  /**
+   * Whether the header began with `CREATE [OR REPLACE]`. When false (the bare
+   * `<type> <name> wrapped` form from the `wrap` utility), the rebuilt source
+   * keeps that bare form instead of prepending `CREATE OR REPLACE`.
+   */
+  hasCreate: boolean;
+  /** Index in the input where the whole header match begins. */
   matchStart: number;
   /** Index in the input just after the `wrapped` keyword. */
   matchEnd: number;
@@ -51,13 +59,15 @@ export function detectUnitHeaders(input: string): DetectedHeader[] {
   UNIT_HEADER.lastIndex = 0;
   let m: RegExpExecArray | null;
   while ((m = UNIT_HEADER.exec(input)) !== null) {
-    const objectType = m[1]!.replace(/\s+/g, ' ').toUpperCase();
-    const schemaOrName = m[2]!;
-    const maybeName = m[3];
+    const hasCreate = m[1] !== undefined;
+    const objectType = m[2]!.replace(/\s+/g, ' ').toUpperCase();
+    const schemaOrName = m[3]!;
+    const maybeName = m[4];
     const name = maybeName ? `${schemaOrName}.${maybeName}` : schemaOrName;
     headers.push({
       objectType,
       name,
+      hasCreate,
       matchStart: m.index,
       matchEnd: m.index + m[0].length,
     });
@@ -285,7 +295,9 @@ function unwrapLob(header: DetectedHeader, base64: string, option: EncodingOptio
 
   const { text, encodingUsed, warning } = decodeText(inflated, option);
   const body = text.replace(/\s+$/, '');
-  const source = `CREATE OR REPLACE ${body}\n/\n`;
+  // Preserve the input's header form: prepend CREATE OR REPLACE only when the
+  // wrapped header had CREATE; a bare `wrap`-utility header stays bare.
+  const source = header.hasCreate ? `CREATE OR REPLACE ${body}\n/\n` : `${body}\n/\n`;
 
   const unit: Omit<UnwrappedUnit, 'index'> = {
     objectType: header.objectType,

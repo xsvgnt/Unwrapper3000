@@ -11,7 +11,11 @@ export interface UnwrappedUnit {
   objectType: string;
   /** Object name as written in the header (may be schema-qualified / quoted). */
   name: string;
-  /** Runnable statement: "CREATE OR REPLACE " + decoded source + a trailing "/". */
+  /**
+   * Runnable statement: the decoded source plus a trailing "/". A header that
+   * began with CREATE is rebuilt as "CREATE OR REPLACE " + source; a bare
+   * `wrap`-utility header (no CREATE) is kept bare, without the prefix.
+   */
   source: string;
   /**
    * The 20-byte prefix that precedes the payload, as a 40-char hex string.

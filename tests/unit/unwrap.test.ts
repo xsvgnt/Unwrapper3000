@@ -45,6 +45,8 @@ describe('detectUnitHeaders', () => {
       'TYPE BODY bar',
       'PACKAGE r#stest#',
     ]);
+    // Only the bare `package ... wrapped` header lacks CREATE.
+    expect(h.map((x) => x.hasCreate)).toEqual([true, true, true, false]);
   });
 });
 
@@ -107,7 +109,7 @@ describe('unwrap — synthetic round trip', () => {
     expect(commentedRes.warnings).toEqual([]);
   });
 
-  it('unwraps a bare header with no CREATE OR REPLACE (wrap-utility form)', async () => {
+  it('unwraps a bare header with no CREATE OR REPLACE and keeps it bare', async () => {
     // Oracle's `wrap` utility emits `package <name> wrapped` with no CREATE,
     // often lowercased and split across lines, with #/$ in the name.
     const body = 'PACKAGE r#stest# IS\n  x NUMBER := 1;\nEND r#stest#;';
@@ -121,6 +123,14 @@ describe('unwrap — synthetic round trip', () => {
     expect(res.units).toHaveLength(1);
     expect(res.units[0]!.objectType).toBe('PACKAGE');
     expect(res.units[0]!.name).toBe('r#stest#');
+    // No CREATE in the header => no CREATE OR REPLACE prepended to the output.
+    expect(res.units[0]!.source).toBe(`${body}\n/\n`);
+  });
+
+  it('keeps CREATE OR REPLACE when the header has CREATE', async () => {
+    const body = 'PACKAGE foo IS\n  x NUMBER := 1;\nEND foo;';
+    const wrapped = await makeWrapped(utf8(body), { objectType: 'PACKAGE', name: 'FOO' });
+    const res = await unwrap(wrapped);
     expect(res.units[0]!.source).toBe(`CREATE OR REPLACE ${body}\n/\n`);
   });
 
