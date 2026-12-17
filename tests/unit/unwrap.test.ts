@@ -36,12 +36,14 @@ describe('detectUnitHeaders', () => {
     const h = detectUnitHeaders(
       'create or replace package body my_schema.foo wrapped\n' +
         'CREATE FUNCTION "My Fn" WRAPPED\n' +
-        'create noneditionable type body bar wrapped\n',
+        'create noneditionable type body bar wrapped\n' +
+        'package \n  r#stest# wrapped\n',
     );
     expect(h.map((x) => `${x.objectType} ${x.name}`)).toEqual([
       'PACKAGE BODY my_schema.foo',
       'FUNCTION "My Fn"',
       'TYPE BODY bar',
+      'PACKAGE r#stest#',
     ]);
   });
 });
@@ -103,6 +105,23 @@ describe('unwrap — synthetic round trip', () => {
     expect(commentedRes.units[0]!.source).toBe(plainRes.units[0]!.source);
     expect(commentedRes.droppedNonWrapped).toBe(false);
     expect(commentedRes.warnings).toEqual([]);
+  });
+
+  it('unwraps a bare header with no CREATE OR REPLACE (wrap-utility form)', async () => {
+    // Oracle's `wrap` utility emits `package <name> wrapped` with no CREATE,
+    // often lowercased and split across lines, with #/$ in the name.
+    const body = 'PACKAGE r#stest# IS\n  x NUMBER := 1;\nEND r#stest#;';
+    const wrapped = (await makeWrapped(utf8(body), { objectType: 'PACKAGE', name: 'r#stest#' })).replace(
+      /^CREATE OR REPLACE PACKAGE r#stest# wrapped/i,
+      'package \n  r#stest# wrapped',
+    );
+
+    const res = await unwrap(wrapped);
+    expect(res.errors).toEqual([]);
+    expect(res.units).toHaveLength(1);
+    expect(res.units[0]!.objectType).toBe('PACKAGE');
+    expect(res.units[0]!.name).toBe('r#stest#');
+    expect(res.units[0]!.source).toBe(`CREATE OR REPLACE ${body}\n/\n`);
   });
 
   it('unwraps multiple units in original order', async () => {

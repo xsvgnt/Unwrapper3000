@@ -24,12 +24,17 @@ export type {
 
 /**
  * Matches a wrapped-unit header:
- *   CREATE [OR REPLACE] [ [NON]EDITIONABLE ] <type> [schema.]<name> wrapped
+ *   [CREATE [OR REPLACE]] [ [NON]EDITIONABLE ] <type> [schema.]<name> wrapped
  * case-insensitive, allowing newlines between tokens and quoted identifiers.
  * Longer object types are listed first so "PACKAGE BODY" wins over "PACKAGE".
+ *
+ * The leading `CREATE [OR REPLACE]` is optional: Oracle's `wrap` utility emits
+ * a bare `PACKAGE <name> wrapped` (no CREATE), while DBMS_DDL.WRAP and SQL
+ * Developer produce the `CREATE OR REPLACE ...` form. Both are supported; the
+ * output is always rebuilt as a runnable `CREATE OR REPLACE ...` statement.
  */
 const UNIT_HEADER =
-  /\bCREATE\s+(?:OR\s+REPLACE\s+)?(?:(?:NON)?EDITIONABLE\s+)?(PACKAGE\s+BODY|TYPE\s+BODY|PACKAGE|TYPE|FUNCTION|PROCEDURE)\s+("[^"]+"|[A-Za-z0-9_$#]+)(?:\s*\.\s*("[^"]+"|[A-Za-z0-9_$#]+))?\s+WRAPPED\b/gi;
+  /(?:\bCREATE\s+(?:OR\s+REPLACE\s+)?)?(?:(?:NON)?EDITIONABLE\s+)?\b(PACKAGE\s+BODY|TYPE\s+BODY|PACKAGE|TYPE|FUNCTION|PROCEDURE)\s+("[^"]+"|[A-Za-z0-9_$#]+)(?:\s*\.\s*("[^"]+"|[A-Za-z0-9_$#]+))?\s+WRAPPED\b/gi;
 
 export interface DetectedHeader {
   objectType: string;

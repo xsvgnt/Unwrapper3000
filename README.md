@@ -88,7 +88,10 @@ You do not have to take any of the above on faith.
 ## Supported versions and limitations
 
 - **Supported:** Oracle 10g, 11g, 12c, 18c, 19c, 21c, 23ai wrap format
-  (package spec/body, type spec/body, standalone procedure, function).
+  (package spec/body, type spec/body, standalone procedure, function). Both
+  header forms are recognised: the `CREATE OR REPLACE <type> <name> wrapped`
+  form from `DBMS_DDL.WRAP` / SQL Developer, and the bare `<type> <name>
+  wrapped` form (no `CREATE`) emitted by the `wrap` command-line utility.
 - **Not supported:** the Oracle 9i and older wrap format (a different, pre-Base64
   scheme). It is detected and reported with a clear message.
 - **Not in v1:** preserving the non-wrapped text that surrounds wrapped units
